@@ -22,6 +22,8 @@ falling leaves, shimmer, glow, and more.
 - Four character sets (Letters, Binary, Symbols, or your own custom text)
 - Adjustable size, position, fullness, wind, falling leaves, shimmer, glow, brightness, and starfield
 - Works across all displays, or just the main one
+- Optional "Hide desktop icons" — tucks away every file and folder on your desktop
+  while the tree is showing, and brings them back exactly where they were when it's off
 - Global shortcut to show/hide: **⌃⌥⌘T**
 - Menu bar toggle, "New tree" reseed button, and optional "Open at login"
 - Automatically pauses rendering when the desktop is fully covered, to save CPU/GPU

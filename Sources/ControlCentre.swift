@@ -53,6 +53,8 @@ struct ControlCentre: View {
                         Picker("Frame rate", selection: $store.s.fps) { Text("30 fps").tag(30); Text("60 fps").tag(60) }.pickerStyle(.segmented).labelsHidden()
                     }
                     Toggle("Show on all displays", isOn: $store.s.allDisplays)
+                    Toggle("Hide desktop icons", isOn: $store.s.hideIcons)
+                        .help("Hides every file and folder on the desktop while the tree is showing, and brings them back, in place, when it's off")
                 }
             }
             .disabled(!store.s.isOn).opacity(store.s.isOn ? 1 : 0.45)

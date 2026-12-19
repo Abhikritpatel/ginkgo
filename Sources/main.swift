@@ -46,6 +46,7 @@ final class App: NSObject, NSApplicationDelegate {
     let store = Store()
     var desks = [Desk](), item: NSStatusItem!, panel: NSPanel?
     var hotKey: EventHotKeyRef?, hotKeyStatus: OSStatus = -1
+    private var iconsHidden = false
 
     func applicationDidFinishLaunching(_ n: Notification) {
         item = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -55,10 +56,14 @@ final class App: NSObject, NSApplicationDelegate {
         store.onChange = { [weak self] old, new in self?.changed(old, new) }
         NotificationCenter.default.addObserver(self, selector: #selector(rebuild), name: NSApplication.didChangeScreenParametersNotification, object: nil)
         registerHotKey()
-        rebuild(); icon()
+        rebuild(); icon(); applyDesktopIcons()
         if !CommandLine.arguments.contains("--quiet") { DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.showPanel() } }
     }
     func applicationShouldHandleReopen(_ a: NSApplication, hasVisibleWindows f: Bool) -> Bool { showPanel(); return false }
+    func applicationWillTerminate(_ n: Notification) {
+        // Never quit while someone's desktop icons are still hidden.
+        if iconsHidden { setDesktopIconsVisible(true) }
+    }
 
     @objc func rebuild() {
         desks.forEach { $0.close() }; desks = []
@@ -67,8 +72,27 @@ final class App: NSObject, NSApplicationDelegate {
         desks = screens.compactMap { Desk($0, store.s) }
     }
     func changed(_ old: TreeSettings, _ new: TreeSettings) {
-        if old.isOn != new.isOn || old.allDisplays != new.allDisplays { rebuild(); icon(); return }
+        if old.isOn != new.isOn || old.allDisplays != new.allDisplays { rebuild(); icon() }
+        if old.isOn != new.isOn || old.hideIcons != new.hideIcons { applyDesktopIcons() }
+        guard old.isOn == new.isOn, old.allDisplays == new.allDisplays else { return }
         for d in desks { d.renderer.settings = new; d.view.preferredFramesPerSecond = new.fps }
+    }
+    /// Shows or hides every icon and folder on the desktop (position and contents are untouched,
+    /// macOS just stops drawing the desktop layer; Finder remembers where everything was).
+    func applyDesktopIcons() {
+        setDesktopIconsVisible(!(store.s.isOn && store.s.hideIcons))
+    }
+    private func setDesktopIconsVisible(_ visible: Bool) {
+        guard visible == iconsHidden else { return } // already in the desired state
+        iconsHidden = !visible
+        let defaults = Process()
+        defaults.executableURL = URL(fileURLWithPath: "/usr/bin/defaults")
+        defaults.arguments = ["write", "com.apple.finder", "CreateDesktop", "-bool", visible ? "true" : "false"]
+        try? defaults.run(); defaults.waitUntilExit()
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+        relaunch.arguments = ["Finder"]
+        try? relaunch.run()
     }
     func icon() {
         let i = NSImage(systemSymbolName: store.s.isOn ? "tree.fill" : "tree", accessibilityDescription: "Ginkgo")

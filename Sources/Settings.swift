@@ -63,6 +63,7 @@ struct TreeSettings: Codable, Equatable {
     var backdrop = 1.0
     var fps = 30
     var allDisplays = true
+    var hideIcons = false
     var seed: UInt32 = 1
 }
 
